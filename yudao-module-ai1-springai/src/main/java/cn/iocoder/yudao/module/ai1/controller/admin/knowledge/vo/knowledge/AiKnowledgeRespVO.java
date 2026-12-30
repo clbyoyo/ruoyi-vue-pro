@@ -21,6 +21,12 @@ public class AiKnowledgeRespVO {
     @Schema(description = "知识库描述", example = "帮助你快速构建系统")
     private String description;
 
+    @Schema(description = "来源类型：LOCAL 本地、IMA IMA 知识库", example = "LOCAL")
+    private String sourceType;
+
+    @Schema(description = "外部知识库编号（IMA 知识库为 ima 侧 knowledge_base_id）", example = "kb_xxx")
+    private String externalId;
+
     @Schema(description = "头像", example = "https://www.iocoder.cn/avatar.png")
     private String avatar;
 

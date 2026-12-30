@@ -108,6 +108,9 @@ public class AiKnowledgeSearchServiceImpl implements AiKnowledgeSearchService {
     private AiKnowledgeDocumentImageService knowledgeDocumentImageService;
     @Resource
     private AiKnowledgeKeywordIndexer knowledgeKeywordIndexer;
+    @Resource
+    @Lazy // 延迟加载，避免循环依赖
+    private cn.iocoder.yudao.module.ai1.service.ima.AiImaService imaService;
 
     @Override
     public AiKnowledgeDO.SearchConfig resolveSearchConfig(AiKnowledgeDO knowledge, AiKnowledgeDO.SearchConfig override) {
@@ -129,6 +132,10 @@ public class AiKnowledgeSearchServiceImpl implements AiKnowledgeSearchService {
         // 1.1 校验知识库，合并本次生效的检索配置、重排模型
         AiKnowledgeDO knowledge = knowledgeService.validateKnowledgeExists(reqBO.getKnowledgeId());
         AiKnowledgeDO.SearchConfig config = resolveSearchConfig(knowledge, reqBO.getSearchConfig());
+        // 1.1.1 IMA 知识库：向量、全文均在 ima 云端，直接转发检索并返回统一结构（命中写入本地引用快照）
+        if (cn.iocoder.yudao.module.ai1.enums.knowledge.AiKnowledgeSourceEnum.isIma(knowledge.getSourceType())) {
+            return imaService.searchKnowledge(knowledge, reqBO.getContent(), Math.max(1, config.getTopK()), config);
+        }
         Long rerankModelId = ObjUtil.defaultIfNull(reqBO.getRerankModelId(), knowledge.getRerankModelId());
         // 1.2 检索模式：本次请求覆盖优先（只作用于本次，不保存），否则使用库配置
         AiKnowledgeRetrievalModeEnum mode = ObjUtil.defaultIfNull(AiKnowledgeRetrievalModeEnum.ofValue(

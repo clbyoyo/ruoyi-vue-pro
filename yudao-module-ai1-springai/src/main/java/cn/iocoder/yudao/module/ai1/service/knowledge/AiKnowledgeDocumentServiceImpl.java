@@ -21,6 +21,7 @@ import cn.iocoder.yudao.module.ai1.enums.knowledge.AiKnowledgeDocumentImportResu
 import cn.iocoder.yudao.module.ai1.enums.knowledge.AiKnowledgeDocumentSourceEnum;
 import cn.iocoder.yudao.module.ai1.enums.knowledge.AiKnowledgeParseEngineEnum;
 import cn.iocoder.yudao.module.ai1.enums.knowledge.AiKnowledgeProcessStatusEnum;
+import cn.iocoder.yudao.module.ai1.enums.knowledge.AiKnowledgeSourceEnum;
 import cn.iocoder.yudao.module.ai1.framework.ai.config.YudaoAiProperties;
 import cn.iocoder.yudao.module.ai1.dal.redis.knowledge.AiKnowledgeDocumentLockRedisDAO;
 import cn.iocoder.yudao.module.ai1.service.knowledge.index.AiKnowledgeIndexService;
@@ -93,6 +94,7 @@ public class AiKnowledgeDocumentServiceImpl implements AiKnowledgeDocumentServic
             AiKnowledgeDocumentImportPreviewReqVO reqVO) {
         // 1. 构建导入项，按内容判重时预解析内容哈希
         AiKnowledgeDO knowledge = knowledgeService.validateKnowledgeExists(reqVO.getKnowledgeId());
+        validateNotImaKnowledge(knowledge);
         List<ImportItem> items = convertList(reqVO.getList(),
                 item -> new ImportItem(item.getName(), StrUtil.trim(item.getUrl())));
         parseContentHashes(knowledge, items);
@@ -119,6 +121,7 @@ public class AiKnowledgeDocumentServiceImpl implements AiKnowledgeDocumentServic
     public AiKnowledgeDocumentCreateListRespVO createKnowledgeDocumentList(AiKnowledgeDocumentCreateListReqVO reqVO) {
         // 1.1 校验知识库、分段规则
         AiKnowledgeDO knowledge = knowledgeService.validateKnowledgeExists(reqVO.getKnowledgeId());
+        validateNotImaKnowledge(knowledge);
         AiKnowledgeDocumentDO rule = new AiKnowledgeDocumentDO().setChunkStrategy(reqVO.getChunkStrategy())
                 .setChunkMaxTokens(reqVO.getChunkMaxTokens()).setChunkOverlapTokens(reqVO.getChunkOverlapTokens())
                 .setDelimiter(reqVO.getDelimiter()).setChunkRegex(reqVO.getChunkRegex())
@@ -221,6 +224,15 @@ public class AiKnowledgeDocumentServiceImpl implements AiKnowledgeDocumentServic
             documentMapper.insertBatch(documents);
         }
         return new ImportResult(decisions, documents);
+    }
+
+    /**
+     * 校验不是 IMA 知识库：IMA 知识库的文档与索引均在 ima 云端维护，本地不支持维护文档
+     */
+    private static void validateNotImaKnowledge(AiKnowledgeDO knowledge) {
+        if (AiKnowledgeSourceEnum.isIma(knowledge.getSourceType())) {
+            throw exception(KNOWLEDGE_SEARCH_CONFIG_INVALID, "IMA 知识库不支持在本地维护文档");
+        }
     }
 
     /**

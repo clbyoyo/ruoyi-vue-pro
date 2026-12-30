@@ -260,6 +260,21 @@ public class MenuServiceImpl implements MenuService {
         if (ObjectUtils.notEqualsAny(menu.getType(), MenuTypeEnum.DIR.getType(), MenuTypeEnum.MENU.getType())) {
             throw exception(MENU_PARENT_NOT_DIR_OR_MENU);
         }
+        // 不能把自己的下级菜单设为父菜单，避免移动菜单后形成循环
+        if (childId != null) {
+            Long ancestorId = menu.getParentId();
+            int depth = 0;
+            while (ancestorId != null && !ID_ROOT.equals(ancestorId) && depth++ < 64) {
+                if (ancestorId.equals(childId)) {
+                    throw exception(MENU_PARENT_ERROR);
+                }
+                MenuDO ancestor = menuMapper.selectById(ancestorId);
+                if (ancestor == null) {
+                    break;
+                }
+                ancestorId = ancestor.getParentId();
+            }
+        }
     }
 
     /**

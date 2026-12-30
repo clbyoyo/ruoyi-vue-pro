@@ -127,6 +127,7 @@ public class AiKnowledgeController {
         return success(convertList(list, knowledge -> new AiKnowledgeRespVO().setId(knowledge.getId()).setName(knowledge.getName())
                 .setDescription(knowledge.getDescription()).setAvatar(knowledge.getAvatar())
                 .setPublicStatus(knowledge.getPublicStatus()).setUserId(knowledge.getUserId())
+                .setSourceType(knowledge.getSourceType()).setExternalId(knowledge.getExternalId())
                 .setRetrievalMode(knowledge.getRetrievalMode())));
     }
 

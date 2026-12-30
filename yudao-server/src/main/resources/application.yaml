@@ -8,6 +8,12 @@ spring:
   main:
     allow-circular-references: true # 允许循环依赖，因为项目是三层架构，无法避免这个情况。
 
+  # 积木报表内置数据源配置（JimuReportHikariDataSourceConfig 绑定 spring.datasource.hikari）
+  # 积木把 connection-timeout / 1000 作为 SQL 查询超时（默认 60 秒），复杂宽表报表首屏统计/取数耗时较长，放宽到 300 秒
+  datasource:
+    hikari:
+      connection-timeout: 300000
+
   # Servlet 配置
   servlet:
     # 文件上传相关配置项
@@ -299,6 +305,18 @@ yudao:
       placeholder-prefixes: [MCP_] # 配置里 ${NAME} 只允许引用 MCP_ 前缀的变量
       max-request-timeout-ms: 600000 # 单次请求超时上限
       max-result-length: 100000 # 工具结果返回给模型的最大字符数，超出截断
+    duckle: # Duckle 可视化建模集成（数据平面 duckle-runner，控制平面为平台本体场景）
+      enabled: true
+      base-url: ${DUCKLE_BASE_URL:http://127.0.0.1:8095} # duckle-runner serve 监听地址
+      public-console-url: ${DUCKLE_PUBLIC_CONSOLE_URL:} # 浏览器 iframe 地址；为空回退 base-url，反代时填 https://<host>/duckle
+      workspace: ${DUCKLE_WORKSPACE:../.tools/duckle-ws} # Duckle 工作区（相对后端启动目录或绝对路径）
+      templates-dir: ${DUCKLE_TEMPLATES_DIR:../duckle/templates} # 预置管线模板目录
+      operator-key: ${DUCKLE_OPERATOR_KEY:duckle_ah_y4dlqR1Yu4aBg6S3OjqB2mIuEjd3hLEI_3uQp68M} # operator key：读取目录、运行管线
+      admin-key: ${DUCKLE_ADMIN_KEY:duckle_XTsBEHFPReQd8PEaa9ttEt03hGn9bsU9eO-FK7XLIfc} # admin key：部署管线（仅超管触发）
+      run-timeout-ms: 180000 # /api/run 同步超时（毫秒）
+      probe-timeout-ms: 8000 # 状态探测超时（毫秒）
+      duckdb-bin: ${DUCKLE_DUCKDB_BIN:C:/Users/Administrator/AppData/Local/Programs/Python/Python313/Scripts/duckdb.exe} # DuckDB CLI，用于读取 Parquet 数据集
+      duckdb-timeout-seconds: 60
     knowledge: # 知识库：Docling 独立解析服务、文档图片、Elasticsearch 全文检索（均为部署级配置，默认关闭；启动方式见 script/ai-knowledge/README.md）
       docling:
         enabled: false # 总开关；关闭时知识库“解析引擎”不能选 Docling，内置解析（Tika / PDFBox）不受影响
@@ -402,6 +420,9 @@ yudao:
       - /admin-api/system/user/profile/**
       - /admin-api/system/auth/**
     ignore-tables:
+      # GoView 项目表（report_go_view_project）继承 BaseDO 而非 TenantBaseDO，没有 tenant_id 列；
+      # 若不忽略，租户拦截器会给查询拼上 tenant_id = ?，直接报 Unknown column
+      - report_go_view_project
     ignore-caches:
       - user_role_ids
       - permission_menu_ids

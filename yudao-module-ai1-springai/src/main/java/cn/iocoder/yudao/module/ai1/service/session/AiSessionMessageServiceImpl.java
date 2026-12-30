@@ -426,11 +426,23 @@ public class AiSessionMessageServiceImpl implements AiSessionMessageService {
     public List<AiSessionMessageRespVO> buildSessionMessageRespList(List<AiSessionMessageDO> messages) {
         // 0. 补齐 call_agent 分块中子会话的状态与 Token
         fillSubAgentList(messages);
-        // 1. 批量查询引用的知识库分块与文档
-        Set<Long> chunkIds = new HashSet<>();
-        messages.forEach(message -> CollUtil.addAll(chunkIds, message.getChunkIds()));
-        Map<Long, AiKnowledgeChunkDO> chunkMap = chunkIds.isEmpty() ? Collections.emptyMap()
-                : convertMap(knowledgeChunkService.getKnowledgeChunkList(chunkIds), AiKnowledgeChunkDO::getId);
+        // 1. 批量查询引用的知识库分块与文档（IMA 知识库的引用为快照编号，编号 >= CITATION_ID_OFFSET）
+        Set<Long> localChunkIds = new LinkedHashSet<>();
+        Set<Long> imaCitationIds = new LinkedHashSet<>();
+        for (AiSessionMessageDO message : messages) {
+            for (Long chunkId : CollUtil.emptyIfNull(message.getChunkIds())) {
+                if (chunkId != null && chunkId >= cn.iocoder.yudao.module.ai1.dal.dataobject.ima.AiImaCitationDO.CITATION_ID_OFFSET) {
+                    imaCitationIds.add(cn.iocoder.yudao.module.ai1.dal.dataobject.ima.AiImaCitationDO.fromChunkId(chunkId));
+                } else if (chunkId != null) {
+                    localChunkIds.add(chunkId);
+                }
+            }
+        }
+        Map<Long, AiKnowledgeChunkDO> chunkMap = localChunkIds.isEmpty() ? Collections.emptyMap()
+                : convertMap(knowledgeChunkService.getKnowledgeChunkList(localChunkIds), AiKnowledgeChunkDO::getId);
+        Map<Long, cn.iocoder.yudao.module.ai1.dal.dataobject.ima.AiImaCitationDO> citationMap =
+                imaCitationIds.isEmpty() ? Collections.emptyMap()
+                        : SpringUtil.getBean(cn.iocoder.yudao.module.ai1.service.ima.AiImaService.class).getCitationMap(imaCitationIds);
         Map<Long, AiKnowledgeDocumentDO> documentMap = chunkMap.isEmpty() ? Collections.emptyMap()
                 : knowledgeDocumentService.getKnowledgeDocumentMap(convertSet(chunkMap.values(), AiKnowledgeChunkDO::getDocumentId));
         // 2. 拼接响应
@@ -445,6 +457,16 @@ public class AiSessionMessageServiceImpl implements AiSessionMessageService {
             }
             List<AiToolContext.ChunkRef> chunks = new ArrayList<>();
             for (Long chunkId : message.getChunkIds()) {
+                if (chunkId != null && chunkId >= cn.iocoder.yudao.module.ai1.dal.dataobject.ima.AiImaCitationDO.CITATION_ID_OFFSET) {
+                    Long citationId = cn.iocoder.yudao.module.ai1.dal.dataobject.ima.AiImaCitationDO.fromChunkId(chunkId);
+                    cn.iocoder.yudao.module.ai1.dal.dataobject.ima.AiImaCitationDO citation = citationMap.get(citationId);
+                    if (citation == null) {
+                        continue;
+                    }
+                    chunks.add(new AiToolContext.ChunkRef(chunkId, citation.getKnowledgeId(), null,
+                            citation.getTitle(), citation.getContent(), citation.getScore()));
+                    continue;
+                }
                 AiKnowledgeChunkDO chunk = chunkMap.get(chunkId);
                 if (chunk == null) {
                     continue;

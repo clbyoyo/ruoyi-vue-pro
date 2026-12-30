@@ -2,6 +2,7 @@ package cn.iocoder.yudao.module.ai1.service.knowledge;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjUtil;
+import cn.hutool.extra.spring.SpringUtil;
 import cn.iocoder.yudao.framework.common.enums.CommonStatusEnum;
 import cn.iocoder.yudao.framework.common.pojo.PageResult;
 import cn.iocoder.yudao.framework.common.util.collection.CollectionUtils;
@@ -14,9 +15,11 @@ import cn.iocoder.yudao.module.ai1.dal.dataobject.knowledge.AiKnowledgeDO;
 import cn.iocoder.yudao.module.ai1.dal.dataobject.model.AiModelDO;
 import cn.iocoder.yudao.module.ai1.dal.mysql.knowledge.AiKnowledgeMapper;
 import cn.iocoder.yudao.module.ai1.enums.knowledge.AiKnowledgeRetrievalModeEnum;
+import cn.iocoder.yudao.module.ai1.enums.knowledge.AiKnowledgeSourceEnum;
 import cn.iocoder.yudao.module.ai1.enums.knowledge.AiKnowledgeSearchIndexStatusEnum;
 import cn.iocoder.yudao.module.ai1.enums.model.AiModelTypeEnum;
 import cn.iocoder.yudao.module.ai1.service.agent.AiAgentService;
+import cn.iocoder.yudao.module.ai1.service.ima.AiImaService;
 import cn.iocoder.yudao.module.ai1.service.knowledge.index.AiKnowledgeIndexService;
 import cn.iocoder.yudao.module.ai1.service.knowledge.index.elasticsearch.AiKnowledgeKeywordIndexer;
 import cn.iocoder.yudao.module.ai1.service.model.AiModelService;
@@ -67,6 +70,7 @@ public class AiKnowledgeServiceImpl implements AiKnowledgeService {
     @Override
     public Long createKnowledgeMy(AiKnowledgeSaveReqVO createReqVO, Long userId) {
         AiKnowledgeDO knowledge = buildKnowledge(createReqVO).setId(null).setUserId(userId).setPublicStatus(false)
+                .setSourceType(AiKnowledgeSourceEnum.LOCAL.getValue()).setExternalId(null)
                 .setSearchIndexStatus(AiKnowledgeSearchIndexStatusEnum.NOT_BUILT.getValue());
         knowledgeMapper.insert(knowledge);
         return knowledge.getId();
@@ -76,6 +80,7 @@ public class AiKnowledgeServiceImpl implements AiKnowledgeService {
     public void updateKnowledgeMy(AiKnowledgeSaveReqVO updateReqVO, Long userId) {
         // 1. 校验：本人的库；配置合法
         AiKnowledgeDO oldKnowledge = validateKnowledgeOwned(updateReqVO.getId(), userId);
+        validateNotImaKnowledge(oldKnowledge);
         AiKnowledgeDO updateObj = buildKnowledge(updateReqVO);
 
         // 2. 更新：先更新非空字段，再显式更新允许置空的字段
@@ -96,6 +101,7 @@ public class AiKnowledgeServiceImpl implements AiKnowledgeService {
     public void updateKnowledgeSearchConfigMy(AiKnowledgeUpdateSearchConfigReqVO reqVO, Long userId) {
         // 1.1 校验是本人的库
         AiKnowledgeDO knowledge = validateKnowledgeOwned(reqVO.getId(), userId);
+        validateNotImaKnowledge(knowledge);
         // 1.2 校验检索配置：与库配置逐字段合并后校验
         AiKnowledgeDO.SearchConfig merged = AiKnowledgeUtils.mergeSearchConfig(knowledge.getSearchConfig(),
                 BeanUtils.toBean(reqVO.getSearchConfig(), AiKnowledgeDO.SearchConfig.class));
@@ -114,16 +120,20 @@ public class AiKnowledgeServiceImpl implements AiKnowledgeService {
     @Transactional(rollbackFor = Exception.class)
     public void deleteKnowledgeMy(Long id, Long userId) {
         // 1.1 校验是本人的库
-        validateKnowledgeOwned(id, userId);
+        AiKnowledgeDO knowledge = validateKnowledgeOwned(id, userId);
         // 1.2 校验没有被 Agent 使用
         if (CollUtil.isNotEmpty(agentService.getAgentListByKnowledgeIds(Collections.singleton(id)))) {
             throw exception(KNOWLEDGE_USED_BY_AGENT);
         }
 
-        // 2. 删除知识库下的所有文档及分段、向量、图片，全文索引
-        knowledgeDocumentService.deleteKnowledgeDocumentByKnowledgeId(id);
-        knowledgeKeywordIndexer.deleteKnowledge(id);
-        knowledgeDocumentImageService.deleteKnowledgeDocumentImageByKnowledgeId(id);
+        // 2. 删除知识库下的所有文档及分段、向量、图片，全文索引；IMA 知识库无本地文档，清理引用快照
+        if (AiKnowledgeSourceEnum.isIma(knowledge.getSourceType())) {
+            SpringUtil.getBean(AiImaService.class).deleteCitationsByKnowledgeId(id);
+        } else {
+            knowledgeDocumentService.deleteKnowledgeDocumentByKnowledgeId(id);
+            knowledgeKeywordIndexer.deleteKnowledge(id);
+            knowledgeDocumentImageService.deleteKnowledgeDocumentImageByKnowledgeId(id);
+        }
 
         // 3. 删除知识库
         // 特殊：知识库需要最后删除，不然相关的配置会找不到
@@ -134,6 +144,7 @@ public class AiKnowledgeServiceImpl implements AiKnowledgeService {
     public void rebuildKnowledgeIndexMy(Long id, Long userId) {
         // 1.1 校验是本人的库
         AiKnowledgeDO knowledge = validateKnowledgeOwned(id, userId);
+        validateNotImaKnowledge(knowledge);
         // 1.2 校验检索模式使用全文索引
         if (AiKnowledgeRetrievalModeEnum.VECTOR.getValue().equals(knowledge.getRetrievalMode())) {
             throw exception(KNOWLEDGE_SEARCH_CONFIG_INVALID, "向量检索模式不使用全文索引");
@@ -190,11 +201,21 @@ public class AiKnowledgeServiceImpl implements AiKnowledgeService {
 
         // 2.1 构建知识库：同名字段直接拷贝，三组配置使用校验、补全后的值
         AiKnowledgeDO knowledge = BeanUtils.toBean(reqVO, AiKnowledgeDO.class)
+                .setSourceType(AiKnowledgeSourceEnum.LOCAL.getValue()).setExternalId(null)
                 .setSearchConfig(AiKnowledgeUtils.fillSearchConfig(searchConfig))
                 .setParseConfig(parseConfig).setDedupConfig(dedupConfig);
         // 2.2 重排模型：校验并写入标识快照
         applyRerankModel(knowledge, reqVO.getRerankModelId());
         return knowledge;
+    }
+
+    /**
+     * 校验不是 IMA 知识库：IMA 知识库的配置、模型与索引均在 ima 云端维护，本地只读引用
+     */
+    private static void validateNotImaKnowledge(AiKnowledgeDO knowledge) {
+        if (AiKnowledgeSourceEnum.isIma(knowledge.getSourceType())) {
+            throw exception(KNOWLEDGE_SEARCH_CONFIG_INVALID, "IMA 知识库不支持修改本地配置");
+        }
     }
 
     /**
@@ -294,8 +315,8 @@ public class AiKnowledgeServiceImpl implements AiKnowledgeService {
     @Override
     public void updateKnowledgePublicStatus(Long id, Boolean publicStatus) {
         AiKnowledgeDO knowledge = validateKnowledgeExists(id);
-        // 上架前提：知识库启用，且至少有一份处理完成的文档；下架不受限
-        if (Boolean.TRUE.equals(publicStatus)
+        // 上架前提：知识库启用，且至少有一份处理完成的文档（IMA 知识库文档在云端，不校验文档数）；下架不受限
+        if (Boolean.TRUE.equals(publicStatus) && !AiKnowledgeSourceEnum.isIma(knowledge.getSourceType())
                 && (!CommonStatusEnum.isEnable(knowledge.getStatus()) || knowledgeDocumentService.getKnowledgeDocumentCountByCompleted(id) <= 0)) {
             throw exception(KNOWLEDGE_PUBLIC_NEED_COMPLETED_DOCUMENT);
         }

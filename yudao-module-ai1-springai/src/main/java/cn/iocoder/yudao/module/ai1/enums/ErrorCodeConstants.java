@@ -305,4 +305,49 @@ public interface ErrorCodeConstants {
     ErrorCode SANDBOX_CONFIG_RUNNER_DISABLED = new ErrorCode(1_040_025_012, "服务未开启 Runner（宿主机执行），请联系部署管理员开启 yudao.ai1.sandbox.runner-enabled");
     ErrorCode SANDBOX_CONFIG_BACKEND_TYPE_LOCKED = new ErrorCode(1_040_025_013, "执行后端创建后不能修改，请新建沙箱配置");
 
+    // ========== 本体（Ontology） 1-040-026-000 ==========
+    ErrorCode ONTOLOGY_NOT_EXISTS = new ErrorCode(1_040_026_000, "本体不存在");
+    ErrorCode ONTOLOGY_CODE_DUPLICATE = new ErrorCode(1_040_026_001, "本体编码({})已存在");
+    ErrorCode ONTOLOGY_OBJECT_TYPE_NOT_EXISTS = new ErrorCode(1_040_026_002, "对象类型不存在");
+    ErrorCode ONTOLOGY_OBJECT_TYPE_CODE_DUPLICATE = new ErrorCode(1_040_026_003, "对象类型编码({})在本体内已存在");
+    ErrorCode ONTOLOGY_PROPERTY_NOT_EXISTS = new ErrorCode(1_040_026_004, "属性不存在");
+    ErrorCode ONTOLOGY_PROPERTY_CODE_DUPLICATE = new ErrorCode(1_040_026_005, "属性编码({})在该对象类型下已存在");
+    ErrorCode ONTOLOGY_LINK_TYPE_NOT_EXISTS = new ErrorCode(1_040_026_006, "关系类型不存在");
+    ErrorCode ONTOLOGY_LINK_TYPE_CODE_DUPLICATE = new ErrorCode(1_040_026_007, "关系编码({})在本体内已存在");
+    ErrorCode ONTOLOGY_DATA_TYPE_INVALID = new ErrorCode(1_040_026_008, "不支持的数据类型({})");
+    ErrorCode ONTOLOGY_CARDINALITY_INVALID = new ErrorCode(1_040_026_009, "不支持的基数({})");
+    ErrorCode ONTOLOGY_OBJECT_TYPE_HAS_OBJECT = new ErrorCode(1_040_026_010, "对象类型({})下存在 {} 个实例，请先删除实例");
+    ErrorCode ONTOLOGY_OBJECT_NOT_EXISTS = new ErrorCode(1_040_026_011, "实例不存在");
+    ErrorCode ONTOLOGY_PROPERTY_REQUIRED_MISSING = new ErrorCode(1_040_026_012, "第 {} 行：属性({})不能为空");
+    ErrorCode ONTOLOGY_IMPORT_HEADER_INVALID = new ErrorCode(1_040_026_013, "导入内容为空或缺少表头（首行应为属性编码，逗号分隔）");
+    ErrorCode ONTOLOGY_LINK_TYPE_SELF = new ErrorCode(1_040_026_014, "关系类型的源对象类型与目标对象类型不能相同");
+    ErrorCode ONTOLOGY_ENUM_NOT_EXISTS = new ErrorCode(1_040_026_015, "枚举不存在");
+    ErrorCode ONTOLOGY_OBJECT_CODE_DUPLICATE = new ErrorCode(1_040_026_016, "业务主键({})在该对象类型下已存在");
+    ErrorCode ONTOLOGY_LINK_TYPE_HAS_LINK = new ErrorCode(1_040_026_017, "关系类型({})下存在 {} 条实例关系，请先删除");
+    ErrorCode ONTOLOGY_ENUM_IN_USE = new ErrorCode(1_040_026_018, "枚举({})已被属性使用，无法删除");
+    ErrorCode ONTOLOGY_TABLE_NAMES_EMPTY = new ErrorCode(1_040_026_019, "请至少选择一张数据表");
+    ErrorCode ONTOLOGY_TABLE_NOT_EXISTS = new ErrorCode(1_040_026_020, "数据表({})不存在或不可见");
+    ErrorCode ONTOLOGY_TABLE_SCHEMA_UNAVAILABLE = new ErrorCode(1_040_026_021, "无法确定当前数据库，读取表结构失败");
+    ErrorCode ONTOLOGY_DRAFT_EMPTY = new ErrorCode(1_040_026_022, "草案中没有勾选任何对象类型，无法生成");
+    ErrorCode ONTOLOGY_OBJECT_TYPE_NO_PROPERTY = new ErrorCode(1_040_026_023, "对象类型({})还没有定义属性，无法生成实例");
+    ErrorCode ONTOLOGY_SOURCE_TABLE_MISSING = new ErrorCode(1_040_026_024, "对象类型({})没有来源表，无法从数据库取真实数据");
+    ErrorCode ONTOLOGY_GENERATE_EMPTY = new ErrorCode(1_040_026_025, "没有生成出任何可用的实例数据");
+    ErrorCode ONTOLOGY_VERSION_NOT_EXISTS = new ErrorCode(1_040_026_026, "本体版本不存在");
+    ErrorCode ONTOLOGY_VERSION_SNAPSHOT_EMPTY = new ErrorCode(1_040_026_027, "版本快照为空，无法对比");
+
+    // ========== IMA 知识库 1-040-027-000 ==========
+    ErrorCode IMA_NOT_AUTHORIZED = new ErrorCode(1_040_027_000, "尚未授权 IMA 知识库，请先在【知识库配置 -> IMA 知识库】填写 Client ID 与 API Key");
+    ErrorCode IMA_CONFIG_INVALID = new ErrorCode(1_040_027_001, "IMA 授权信息不完整：{}");
+    ErrorCode IMA_AUTH_FAILED = new ErrorCode(1_040_027_002, "IMA 授权校验失败：{}");
+    ErrorCode IMA_API_ERROR = new ErrorCode(1_040_027_003, "IMA 接口调用失败：{}");
+    ErrorCode IMA_KNOWLEDGE_NOT_FOUND = new ErrorCode(1_040_027_004, "IMA 知识库({})不存在或已取消授权");
+    ErrorCode IMA_KNOWLEDGE_ID_EMPTY = new ErrorCode(1_040_027_005, "请选择要引入的 IMA 知识库");
+
+    // ========== 监督规则库 AI 提取 1-040-028-000 ==========
+    ErrorCode ONTOLOGY_RULE_AI_NO_KNOWLEDGE = new ErrorCode(1_040_028_000, "请选择至少一个可用的知识库，或启用本体建模内容提取");
+    ErrorCode ONTOLOGY_RULE_AI_NO_MODEL = new ErrorCode(1_040_028_001, "未找到可用的对话模型，请先启用对话模型或指定模型");
+    ErrorCode ONTOLOGY_RULE_AI_NO_MATERIAL = new ErrorCode(1_040_028_002, "没有可用于提取规则的文本内容（请选择已处理的知识库并确认文档已处理完成，或确认本体建模已初始化对象类型与属性）");
+    ErrorCode ONTOLOGY_RULE_AI_FAILED = new ErrorCode(1_040_028_003, "AI 提取规则失败：{}");
+    ErrorCode ONTOLOGY_RULE_AI_RULES_EMPTY = new ErrorCode(1_040_028_004, "请选择要导入的规则");
+
 }

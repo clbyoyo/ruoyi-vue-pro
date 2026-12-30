@@ -41,6 +41,16 @@ public class AiKnowledgeDO extends TenantBaseDO {
      */
     private String description;
     /**
+     * 来源类型
+     *
+     * 枚举 {@link cn.iocoder.yudao.module.ai1.enums.knowledge.AiKnowledgeSourceEnum}；为空按 LOCAL 处理
+     */
+    private String sourceType;
+    /**
+     * 外部知识库编号：IMA 知识库时为 ima 侧的 knowledge_base_id
+     */
+    private String externalId;
+    /**
      * 头像
      */
     private String avatar;

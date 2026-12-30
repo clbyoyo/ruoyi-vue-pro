@@ -51,6 +51,11 @@ public interface AiKnowledgeMapper extends BaseMapperX<AiKnowledgeDO> {
         return selectList(AiKnowledgeDO::getStatus, status);
     }
 
+    default List<AiKnowledgeDO> selectListBySourceType(String sourceType) {
+        return selectList(new LambdaQueryWrapperX<AiKnowledgeDO>()
+                .eq(AiKnowledgeDO::getSourceType, sourceType));
+    }
+
     default Long selectCountByModelId(Long modelId) {
         return selectCount(new LambdaQueryWrapperX<AiKnowledgeDO>()
                 .and(w -> w.eq(AiKnowledgeDO::getEmbeddingModelId, modelId).or()

@@ -16,8 +16,8 @@
         <module>yudao-module-system</module>
         <module>yudao-module-infra</module>
 <!--        <module>yudao-module-member</module>-->
-<!--        <module>yudao-module-bpm</module>-->
-<!--        <module>yudao-module-report</module>-->
+        <module>yudao-module-bpm</module>
+        <module>yudao-module-report</module>
 <!--        <module>yudao-module-mp</module>-->
 <!--        <module>yudao-module-pay</module>-->
 <!--        <module>yudao-module-mall</module>-->
@@ -29,10 +29,12 @@
 <!--        <module>yudao-module-hrm</module>-->
 <!--        <module>yudao-module-fms</module>-->
 <!--        <module>yudao-module-pms</module>-->
-<!--        <module>yudao-module-oa</module>-->
-<!--        <module>yudao-module-im</module>-->
+        <module>yudao-module-oa</module>
+        <module>yudao-module-im</module>
 <!-- AI Agent 平台（SpringAI）：已启用，包含 MCP Client/Server -->
         <module>yudao-module-ai1-springai</module>
+        <!-- 关务与出口退税管理（一票一档 × 齐套 SLA × 责任追溯） -->
+        <module>yudao-module-taxrefund</module>
     </modules>
 
     <name>${project.artifactId}</name>

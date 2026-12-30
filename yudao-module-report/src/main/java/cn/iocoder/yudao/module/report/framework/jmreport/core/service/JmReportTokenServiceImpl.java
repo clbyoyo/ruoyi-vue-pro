@@ -87,10 +87,13 @@ public class JmReportTokenServiceImpl implements JmReportTokenServiceI {
             "jmreport:design:loadTableData",        // 设计器-加载表数据
             "jmreport:design:parseField",           // 设计器-解析字段(SQL/API/JavaBean/填报处理器)
             "jmreport:design:loadTable",            // 设计器-库表/字段元数据查询
+            "jmreport:design:save",                 // 设计器-报表保存
             "jmreport:design:saveDb",               // 设计器-数据集保存
             "jmreport:design:filesDataset",         // 设计器-文件数据集
             "jmreport:design:editEnhance",          // 设计器-增强代码(JS/CSS/Python)
             "jmreport:ai:tableMeta",                // AI-表元数据管理
+            "jmreport:cache:dict",                  // 字典缓存-刷新
+            "jmreport:cache:dictTxt",               // 字典文本缓存-刷新
             "jimu:chat2bi:permEdit"                 // Chat2BI-权限编辑
     };
 

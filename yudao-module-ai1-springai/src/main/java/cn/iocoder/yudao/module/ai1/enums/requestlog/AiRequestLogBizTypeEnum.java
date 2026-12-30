@@ -21,7 +21,8 @@ public enum AiRequestLogBizTypeEnum implements ArrayValuable<Integer> {
     AGENT_DRAFT(4, "Agent 草稿"),
     MEMORY(5, "长期记忆"),
     SESSION_SUMMARY(6, "会话摘要"),
-    WORKFLOW(7, "工作流");
+    WORKFLOW(7, "工作流"),
+    MODELING(8, "AI 建模");
 
     /**
      * 类型

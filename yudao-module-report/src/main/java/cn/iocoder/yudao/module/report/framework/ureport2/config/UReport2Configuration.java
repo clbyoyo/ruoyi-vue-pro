@@ -5,7 +5,10 @@ import cn.iocoder.yudao.framework.security.core.service.SecurityFrameworkService
 import cn.iocoder.yudao.framework.tenant.core.service.TenantFrameworkService;
 import cn.iocoder.yudao.framework.web.core.handler.GlobalExceptionHandler;
 import cn.iocoder.yudao.module.report.dal.redis.ureport2.UReport2FileVersionRedisDAO;
+import cn.iocoder.yudao.module.ai1.service.ontology.AiOntologyDatasourceService;
 import cn.iocoder.yudao.module.report.framework.ureport2.core.cache.UReport2ReportDefinitionCache;
+import cn.iocoder.yudao.module.report.framework.ureport2.core.datasource.UReport2OntologyDatasourceRegistry;
+import cn.iocoder.yudao.module.report.framework.ureport2.core.datasource.UReport2OntologyDatasourceServletAction;
 import cn.iocoder.yudao.module.report.framework.ureport2.core.provider.UReport2DatabaseReportProvider;
 import cn.iocoder.yudao.module.report.framework.ureport2.core.web.UReport2SecurityFilter;
 import cn.iocoder.yudao.module.report.service.ureport2.UReport2FileService;
@@ -39,6 +42,20 @@ public class UReport2Configuration {
     public UReport2DatabaseReportProvider ureport2DatabaseReportProvider(UReport2FileService ureport2FileService,
                                                                          UReport2ReportDefinitionCache reportDefinitionCache) {
         return new UReport2DatabaseReportProvider(ureport2FileService, reportDefinitionCache);
+    }
+
+    /** 把「数据管理」的 JDBC 配置注册为 UReport2 内置数据源，供新建报表选择 */
+    @Bean
+    public UReport2OntologyDatasourceRegistry ureport2OntologyDatasourceRegistry(
+            AiOntologyDatasourceService datasourceService) {
+        return new UReport2OntologyDatasourceRegistry(datasourceService);
+    }
+
+    /** 设计器数据源选择框的数据接口：/ureport/ontologyDatasource */
+    @Bean
+    public UReport2OntologyDatasourceServletAction ureport2OntologyDatasourceServletAction(
+            UReport2OntologyDatasourceRegistry registry) {
+        return new UReport2OntologyDatasourceServletAction(registry);
     }
 
     @Bean
